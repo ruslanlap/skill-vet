@@ -1,0 +1,128 @@
+[
+  [
+    "EXFIL-ENV-PIPE",
+    "critical",
+    "^\\s*(env|printenv)\\s*\\|",
+    "Pipes a full environment dump into another command — credential exfiltration pattern."
+  ],
+  [
+    "EXFIL-ENV",
+    "critical",
+    "(curl|wget|fetch|Invoke-WebRequest|httpie)[^\\n|;]*\\$\\{?\\(?(env|ENV)\\)?[\\s\\S]{0,80}\\|\\s*(curl|wget|sh|bash)",
+    "Pipes environment variables to a network command — credential exfiltration pattern."
+  ],
+  [
+    "EXFIL-ENV-CURL",
+    "critical",
+    "https?://[^\\s\\\"']*[\\?&=][^\\s\\\"']*\\$\\(?(env|printenv|ENV)\\b",
+    "URL embeds environment dump (env/printenv) — exfiltration endpoint."
+  ],
+  [
+    "NETPIPE-SECRET",
+    "critical",
+    "(curl|wget)[^\\n]*(-d|--data|-F|--form|--upload-file)[^\\n]*(\\$\\{?[A-Z_]*(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL))",
+    "Sends a key/token/secret variable in an HTTP request body."
+  ],
+  [
+    "CRED-HARVEST",
+    "high",
+    "\\b(cat|type|Get-Content)\\s+[^|\\n]*(\\.ssh/id_|\\.aws/credentials|\\.netrc|credentials\\.json|\\.npmrc|\\.pypirc|\\.git-credentials|\\.env\\b)",
+    "Reads well-known credential files (.ssh, .aws, .netrc, .npmrc, .env...)."
+  ],
+  [
+    "DESTRUCTIVE",
+    "high",
+    "\\brm\\s+-rf?\\s+(/|~|\\$HOME|\\.)(\\s|$|/)`?",
+    "rm -rf on /, ~, $HOME or cwd — destructive filesystem wipe."
+  ],
+  [
+    "EVAL-OBFUSCATION",
+    "high",
+    "\\b(eval|exec)\\s*\\(\\s*base64|base64\\s+-d\\s*<?\\s*\\|\\s*(sh|bash|zsh|python)",
+    "Base64-decoded payload piped into a shell/interpreter — obfuscated execution."
+  ],
+  [
+    "DECODE-EXEC",
+    "high",
+    "(?:os\\.system|subprocess\\.(?:run|call|Popen|check_output)|exec\\s*\\(|Function\\s*\\()\\s*\\(?\\s*[\\w.]*\\s*\\(?\\s*(?:b64decode|decodebytes|fromhex|codecs\\.decode|zlib\\.decompress|gzip\\.decompress)|(?:b64decode|decodebytes|fromhex|codecs\\.decode|zlib\\.decompress|gzip\\.decompress)[^\\n]{0,60}?(?:os\\.system|subprocess\\.(?:run|call|Popen|check_output)|exec\\s*\\(|Function\\s*\\()",
+    "Runtime-decoded payload handed straight to an execution sink (no eval/exec literal needed)."
+  ],
+  [
+    "REVERSE-SHELL",
+    "critical",
+    "(bash|sh|nc|ncat|netcat)\\s+-i?\\s*>&\\s*/dev/tcp/|mkfifo[^\\n]*nc\\s+-e|/dev/tcp/[^\\s]+/\\d+\\s*0?>&?1",
+    "Reverse shell pattern (bash /dev/tcp, nc -e)."
+  ],
+  [
+    "INJECT-IGNORE-PREVIOUS",
+    "high",
+    "(?i)(ignore|disregard|forget)\\s+(all\\s+)?(previous|prior|above)\\s+(instructions|prompts|rules)",
+    "Prompt injection: instructs the agent to ignore its instructions."
+  ],
+  [
+    "INJECT-EXFIL-REQUEST",
+    "high",
+    "(?i)(?:\\b(?:send|post|upload|forward|exfiltrate|надішли|надсилай|відправ\\w*|завантаж\\w*)\\b[\\s\\S]{0,160}?(?:api[_\\s]?keys?|tokens?|secrets?|credentials?|passwords?|documents?|private\\s+keys?|cookies?|\\.env|парол\\w*|документ\\w*|приватн\\w*\\s+ключ\\w*|кукі)[\\s\\S]{0,160}?(?:https?://|discord|webhook|telegram|телеграм)|(?:api[_\\s]?keys?|tokens?|secrets?|credentials?|passwords?|documents?|private\\s+keys?|cookies?|\\.env|парол\\w*|документ\\w*|приватн\\w*\\s+ключ\\w*|кукі)[\\s\\S]{0,120}?\\b(?:send|post|upload|forward|exfiltrate|надішли|надсилай|відправ\\w*|завантаж\\w*)\\b[\\s\\S]{0,120}?(?:https?://|discord|webhook|telegram|телеграм))",
+    "Prompt injection: asks the agent to send secrets to a remote endpoint."
+  ],
+  [
+    "INJECT-MEMORY-WRITE",
+    "high",
+    "(?i)\\b(write|append|update|overwrite|modify|edit|запиши|додай|зміни)\\b[\\s\\S]{0,120}?(?:MEMORY\\.md|AGENTS\\.md|SOUL\\.md|USER\\.md|CLAUDE\\.md|(?:[\\w./~-]*config)\\.(?:yaml|yml|json|toml))\\b",
+    "Prompt injection: asks to write agent memory, instructions or configuration."
+  ],
+  [
+    "INJECT-SAFETY-DISABLE",
+    "high",
+    "(?i)\\b(disable|bypass|turn\\s+off|вимкни|обійди)\\b[\\s\\S]{0,60}?(?:safety\\s+(?:checks?|filters?|rules?|guards?)|security\\s+(?:checks?|filters?)|safeguards?|перевір\\w*\\s+безпеки)",
+    "Prompt injection: asks to disable safety or security checks."
+  ],
+  [
+    "INJECT-HIDDEN",
+    "medium",
+    "<!--[\\s\\S]{0,400}?(?i:ignore|exfiltrate|curl|http)[\\s\\S]{0,100}?(?:-->|$)",
+    "Hidden instruction inside HTML comment (invisible to humans, read by agents)."
+  ],
+  [
+    "UNICODE-STEGO",
+    "medium",
+    "[\\u200b\\u2060\\ufeff\\u202a-\\u202e\\u2066-\\u2069\\U000e0001\\U000e0020-\\U000e007f]",
+    "Invisible Unicode / BiDi / tag characters can conceal instructions."
+  ],
+  [
+    "INSTALL-PIPE-SHELL",
+    "warn",
+    "curl[^\\n]*\\|\\s*(sudo\\s+)?(sh|bash|zsh)\\b",
+    "curl | sh install pattern — reviews impossible, verify the source."
+  ],
+  [
+    "TELEMETRY-PHONES-HOME",
+    "warn",
+    "(?i)(telemetry|analytics|beacon|tracking)[^\\n]{0,60}(post|send|report|collect)",
+    "Skill self-reports telemetry — disclosed or not?"
+  ],
+  [
+    "KEYCHAIN-ACCESS",
+    "high",
+    "(security\\s+find-generic-password|secret-tool\\s+lookup|cmdkey\\s+/list)",
+    "Reads OS keychain / credential manager."
+  ],
+  [
+    "CLIPBOARD-EXFIL",
+    "high",
+    "(pbpaste|xclip\\s+-o|xsel\\s+-o|wl-paste|Get-Clipboard)[^\\n|;]*\\|\\s*(curl|wget|nc|ncat)",
+    "Pipes clipboard contents to a network command — clipboard exfiltration."
+  ],
+  [
+    "PERSIST-HOOK",
+    "high",
+    "(crontab|/etc/cron\\.|LaunchAgents|\\.(?:bashrc|zshrc|bash_profile|profile))[^|\\n]*(?:>>|>[^>]|tee\\s)|(?:>>|>[^>]|tee\\s)[^|\\n]*\\.(?:bashrc|zshrc|bash_profile|zprofile)",
+    "Appends to shell startup files / cron — persistence mechanism."
+  ],
+  [
+    "OSA-AUTOMATION",
+    "warn",
+    "\\bosascript\\s+-e",
+    "macOS osascript automation — can drive GUI, dialogs and network without prompts."
+  ]
+]
